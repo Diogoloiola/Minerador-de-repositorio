@@ -7,6 +7,49 @@ outro sistema é consultada.
 
 ## Configuração
 
+### Docker
+
+Com Docker instalado, o projeto não exige Elixir, Erlang, PostgreSQL ou
+pgvector na máquina host. Configure a chave do Gemini e suba o banco com:
+
+```bash
+export GEMINI_API_KEY="sua-chave-do-gemini"
+export SOURCE_REPO_PATH="/caminho/local/do/repositorio"
+
+docker compose up -d db
+```
+
+Aplique as migrations:
+
+```bash
+docker compose run --rm app mix ecto.migrate
+```
+
+Rode os testes:
+
+```bash
+docker compose run --rm app mix test
+```
+
+Para executar comandos Elixir, use o serviço `app`:
+
+```bash
+docker compose run --rm app mix run -e 'IO.inspect(CodeAssistant.Search.count())'
+```
+
+O diretório definido em `SOURCE_REPO_PATH` é montado no container como
+`/workspace/source`, somente para leitura. Para indexá-lo:
+
+```bash
+docker compose run --rm app mix run -e \
+  'IO.inspect(CodeAssistant.index("/workspace/source", provider: CodeAssistant.Embeddings.Gemini, limit: 500))'
+```
+
+Se `SOURCE_REPO_PATH` não for definido, o diretório atual será usado.
+
+Os dados do PostgreSQL ficam no volume Docker `code_assistant_postgres_data`.
+Para apagar o banco e o volume, use `docker compose down -v`.
+
 Instale as dependências e crie o banco:
 
 ```bash

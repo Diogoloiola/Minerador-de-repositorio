@@ -1,0 +1,40 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: code_assistant_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d code_assistant_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+    environment:
+      MIX_ENV: dev
+      CODE_ASSISTANT_DB_HOST: db
+      CODE_ASSISTANT_DB_PORT: 5432
+      CODE_ASSISTANT_DB_USER: postgres
+      CODE_ASSISTANT_DB_PASSWORD: postgres
+      CODE_ASSISTANT_DB_NAME: code_assistant_dev
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - ${SOURCE_REPO_PATH:-.}:/workspace/source:ro
+      - app_deps:/app/deps
+      - app_build:/app/_build
+
+volumes:
+  postgres_data:
+  app_deps:
+  app_build:
