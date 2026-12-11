@@ -2,7 +2,8 @@
 
 Indexa exclusivamente commits e diffs de um repositório Git e encontra
 alterações semelhantes usando embeddings. O PostgreSQL armazena os documentos
-indexados; nenhuma tabela de outro sistema é consultada.
+indexados e usa `pgvector` para ordenar a busca semântica; nenhuma tabela de
+outro sistema é consultada.
 
 ## Configuração
 
@@ -13,6 +14,11 @@ mix deps.get
 mix ecto.create
 mix ecto.migrate
 ```
+
+O PostgreSQL precisa ter a extensão `pgvector` instalada. A migração habilita a
+extensão e cria um índice HNSW para distância de cosseno. A coluna usa
+`halfvec(3072)`, compatível com o embedding do Gemini e com o limite de
+dimensões do índice HNSW; depois da migração, reindexe os commits.
 
 Por padrão, o projeto usa um embedding local determinístico para permitir
 testes sem API externa. Para busca semântica real, use um provedor de modelo:

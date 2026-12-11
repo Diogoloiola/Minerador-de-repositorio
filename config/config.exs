@@ -3,6 +3,7 @@ import Config
 config :code_assistant, ecto_repos: [CodeAssistant.Repo]
 
 config :code_assistant, CodeAssistant.Repo,
+  types: CodeAssistant.PostgrexTypes,
   username: System.get_env("CODE_ASSISTANT_DB_USER", "postgres"),
   password: System.get_env("CODE_ASSISTANT_DB_PASSWORD", "postgres"),
   hostname: System.get_env("CODE_ASSISTANT_DB_HOST", "localhost"),

@@ -6,23 +6,17 @@ defmodule CodeAssistant.Search do
     limit = Keyword.get(opts, :limit, 5)
 
     with {:ok, query_embedding} <- Embeddings.embed(query, opts) do
+      query_vector = Pgvector.HalfVector.new(query_embedding)
+
       CommitRecord
+      |> where([record], not is_nil(record.embedding))
+      |> order_by([record], asc: fragment("? <=> ?", record.embedding, ^query_vector))
+      |> limit(^limit)
+      |> select([record], {record, fragment("1 - (? <=> ?)", record.embedding, ^query_vector)})
       |> Repo.all()
-      |> Enum.map(fn record -> {cosine(query_embedding, record.embedding), record} end)
-      |> Enum.sort_by(&elem(&1, 0), :desc)
-      |> Enum.take(limit)
-      |> Enum.map(fn {score, record} -> %{score: score, commit: record} end)
+      |> Enum.map(fn {record, score} -> %{score: score, commit: record} end)
     end
   end
 
   def count, do: Repo.aggregate(from(record in CommitRecord), :count, :id)
-
-  defp cosine(left, right) when length(left) == length(right) and length(left) > 0 do
-    dot = Enum.zip(left, right) |> Enum.reduce(0.0, fn {a, b}, acc -> acc + a * b end)
-    left_norm = :math.sqrt(Enum.reduce(left, 0.0, &(&1 * &1 + &2)))
-    right_norm = :math.sqrt(Enum.reduce(right, 0.0, &(&1 * &1 + &2)))
-    if left_norm == 0.0 or right_norm == 0.0, do: 0.0, else: dot / (left_norm * right_norm)
-  end
-
-  defp cosine(_left, _right), do: 0.0
 end

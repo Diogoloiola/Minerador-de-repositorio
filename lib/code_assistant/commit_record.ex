@@ -10,7 +10,7 @@ defmodule CodeAssistant.CommitRecord do
     field(:files, {:array, :string}, default: [])
     field(:patch, :string)
     field(:document, :string)
-    field(:embedding, {:array, :float}, default: [])
+    field(:embedding, Pgvector.Ecto.HalfVector)
     timestamps(type: :utc_datetime)
   end
 
